@@ -1,0 +1,36 @@
+cmake_minimum_required(VERSION 3.20)
+project(SampleProject)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(WIN32)
+  message(STATUS "Windows build")
+elseif(UNIX)
+  message(STATUS "Linux or macOS build")
+endif()
+
+option(ENABLE_CHEATS "Compile the cheat codes" OFF)
+
+include(FetchContent)
+FetchContent_Declare(fmt
+  GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+  GIT_TAG 11.0.2
+  GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(fmt)
+
+add_subdirectory(greeter)
+
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
+file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS include/*.h)
+add_executable(app ${SOURCES} ${HEADERS})
+target_include_directories(app PRIVATE include)
+target_link_libraries(app PRIVATE greeter fmt)
+
+if(ENABLE_CHEATS)
+  target_compile_definitions(app PRIVATE ENABLE_CHEATS)
+endif()
+
+add_custom_command(TARGET app POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+          ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:app>/assets)

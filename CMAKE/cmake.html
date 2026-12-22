@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMake en une heure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+:root{
+  --bg:#f1f4f6; --surface:#ffffff; --ink:#111b24; --muted:#4f5f6d; --line:#d2dae1;
+  --accent:#0a6a88; --accent-soft:#dcedf3; --on-accent:#ffffff;
+  --code-bg:#0f1b26; --code-ink:#e3ebf2; --code-line:#233444; --code-muted:#7f93a6;
+  --syn-f:#7cc4ff; --syn-k:#f0a35e; --syn-s:#9be08c; --syn-v:#d6a6ff;
+  --add-bg:rgba(240,190,60,.2); --add-bar:#f0be3c;
+  --ok:#17744a; --ok-bg:#dff3e8; --bad:#a83a2a; --bad-bg:#f8e1dc;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-head:"Space Grotesk","Inter",system-ui,sans-serif;
+  --font-code:"JetBrains Mono",ui-monospace,Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d141a; --surface:#151f28; --ink:#e7eef4; --muted:#9db0bf; --line:#263643;
+    --accent:#62c4e6; --accent-soft:#16303b; --on-accent:#06202a;
+    --code-bg:#0a1118; --code-line:#223240;
+    --ok:#6fd6a0; --ok-bg:#12301f; --bad:#f19a8b; --bad-bg:#37201b;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d141a; --surface:#151f28; --ink:#e7eef4; --muted:#9db0bf; --line:#263643;
+  --accent:#62c4e6; --accent-soft:#16303b; --on-accent:#06202a;
+  --code-bg:#0a1118; --code-line:#223240;
+  --ok:#6fd6a0; --ok-bg:#12301f; --bad:#f19a8b; --bad-bg:#37201b;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:7.5rem}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{background:var(--bg);color:var(--ink);font:1.125rem/1.55 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 3rem}
+html[data-lang="fr"] [lang="en"], html[data-lang="en"] [lang="fr"]{display:none}
+.wrap{max-width:46rem;margin:0 auto}
+code{font-family:var(--font-code);font-size:.88em;background:var(--accent-soft);color:var(--ink);padding:.08em .38em;border-radius:5px;overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--font-head);line-height:1.15;margin:0;text-wrap:balance}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);
+  margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:.6rem max(16px,env(safe-area-inset-left,0px)) .55rem}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;max-width:46rem;margin:0 auto}
+.brand{font:700 1.05rem var(--font-head);letter-spacing:.01em;white-space:nowrap}
+.brand span{color:var(--accent)}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{font:600 .8rem var(--font-body);background:transparent;color:var(--muted);border:0;padding:.3rem .7rem;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.chips{display:flex;align-items:center;gap:.35rem;max-width:46rem;margin:.5rem auto 0;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:0 0 auto;min-width:2.1rem;height:2.1rem;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 .9rem var(--font-body);cursor:pointer}
+.chip.further{color:var(--muted)}
+.chip[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chipsep{flex:0 0 1px;height:1.4rem;background:var(--line);margin:0 .25rem}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.intro{padding:2.2rem 0 1rem}
+.intro h1{font-size:clamp(2rem,6vw,2.9rem)}
+.intro p{color:var(--muted);margin:.7rem 0 0;max-width:36rem}
+.before{margin:1.2rem 0 0;padding:1rem 1.2rem;border:1px dashed var(--accent);border-radius:12px}
+.before h2{font-size:1.05rem;margin-bottom:.5rem}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.ticks li{padding-left:1.7rem;position:relative}
+.ticks li::before{content:"";position:absolute;left:.15rem;top:.32rem;width:.8rem;height:.8rem;border:2px solid var(--accent);border-radius:3px}
+.part{margin:3.2rem 0 .4rem;padding-top:1rem;border-top:3px solid var(--accent);display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.part h2{font-size:1.55rem}
+.part p{margin:0;color:var(--muted);font-size:.95rem}
+.step{margin-top:2.6rem}
+.step-head{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.num{flex:0 0 auto;display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:10px;background:var(--accent);color:var(--on-accent);font:700 1.3rem var(--font-head)}
+.step-head h2{font-size:1.6rem;flex:1 1 12rem}
+.mins{font:600 .8rem var(--font-body);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.15rem .6rem}
+.say{font:600 1.3rem/1.35 var(--font-head);margin:1rem 0 1.1rem;color:var(--ink);max-width:36rem}
+.step h3{font-size:1.25rem;margin:1.8rem 0 .8rem}
+.step > * + *{margin-top:1rem}
+.step > .step-head + .say{margin-top:1rem}
+.file{margin-inline:0;margin-bottom:0;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--code-line);border-radius:12px;overflow:hidden}
+.file figcaption{display:flex;align-items:center;gap:.6rem;padding:.45rem .7rem;border-bottom:1px solid var(--code-line);font-size:.8rem;flex-wrap:wrap}
+.fname{font-family:var(--font-code);color:var(--code-ink);font-weight:600;margin-right:auto}
+.role.example{background:var(--code-line);color:var(--code-ink)}
+.role{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.68rem;color:#1a1305;background:var(--add-bar);border-radius:4px;padding:.12rem .4rem}
+.file pre{margin:0;padding:.8rem 0;overflow-x:auto;font:1rem/1.6 var(--font-code)}
+.file code{background:none;color:inherit;padding:0;font-size:inherit;display:block;min-width:max-content}
+.ln{display:block;padding:0 1rem;border-left:4px solid transparent;white-space:pre}
+.ln.add{background:var(--add-bg);border-left-color:var(--add-bar)}
+.file[data-mode="new"] .ln:not(.add){display:none}
+.ln i{font-style:normal}
+.ln .f{color:var(--syn-f)} .ln .k{color:var(--syn-k)} .ln .s{color:var(--syn-s)} .ln .v{color:var(--syn-v)} .ln .c{color:var(--code-muted)}
+.term .ln.cmd::before{content:"$ ";color:var(--code-muted)}
+.term .ln.cm{color:var(--code-muted);margin-top:.35rem}
+.term .ln.cm:first-child{margin-top:0}
+.term .ln.out{color:#b9e6a5}
+.term .ln.out-sep{height:.5rem}
+.tree .ln{color:var(--code-ink)}
+.seg{display:inline-flex;border:1px solid var(--code-line);border-radius:6px;overflow:hidden}
+.segbtn,.copy{font:600 .75rem var(--font-body);color:var(--code-ink);background:transparent;border:0;padding:.28rem .6rem;cursor:pointer}
+.copy{border:1px solid var(--code-line);border-radius:6px}
+.segbtn.on{background:var(--code-line)}
+.segbtn:hover,.copy:hover{background:var(--code-line)}
+.copy.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.ln .ph{color:var(--add-bar);font-weight:600;background:rgba(240,190,60,.14);border-radius:3px;padding:0 .12em}
+.callout{border:2px solid var(--accent);border-radius:14px;padding:1rem 1.1rem;background:var(--surface)}
+.callout > * + *{margin-top:.8rem}
+.callout h3{font-size:1.2rem;margin:0 !important}
+.callout p{margin:0}
+.callout.warn{border-color:var(--add-bar)}
+.callout.try{border-style:dashed}
+.callout.try .file{margin-top:0}
+.tree .fname{font-family:var(--font-body)}
+.terms{list-style:none;margin-bottom:0;padding:0;display:grid;gap:.5rem}
+.terms li{display:grid;grid-template-columns:minmax(0,20rem) minmax(0,1fr);gap:.2rem 1rem;align-items:baseline;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.terms li > code{justify-self:start;font-weight:600;font-size:.82em}
+.def{min-width:0}
+.points{margin-bottom:0;padding-left:1.2rem;display:grid;gap:.35rem}
+.points li::marker{color:var(--accent)}
+.note{color:var(--muted);font-size:1rem;margin-bottom:0}
+.rule{font-size:1.05rem;background:var(--accent-soft);padding:.6rem .9rem;border-radius:10px;margin-bottom:0}
+.rule b{font-family:var(--font-code);font-size:.9em}
+.flow{list-style:none;margin-bottom:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem .2rem;align-items:stretch}
+.flow li{flex:1 1 7.5rem;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem;position:relative;display:flex;flex-direction:column;gap:.15rem}
+.flow li small{color:var(--muted);font-size:.8rem;line-height:1.3}
+.flow li:not(:last-child){margin-right:1.1rem}
+.flow li:not(:last-child)::after{content:"→";position:absolute;right:-1.15rem;top:50%;transform:translateY(-50%);color:var(--accent);font-weight:700}
+.flow li:nth-child(2){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.flow li:nth-child(2) small{color:var(--on-accent);opacity:.85}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:1rem}
+th,td{padding:.6rem .9rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg)}
+td:first-child{min-width:12rem}
+.pause{margin:1.6rem 0 0;text-align:center;font:700 .8rem var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:1rem}
+.pause::before,.pause::after{content:"";flex:1;height:1px;background:var(--line)}
+.pause span{white-space:nowrap}
+.todo{list-style:none;margin-bottom:0;padding:0;display:grid;gap:.4rem}
+.todo label{display:flex;gap:.7rem;align-items:flex-start;cursor:pointer;padding:.5rem .7rem;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.todo input{width:1.2rem;height:1.2rem;margin-top:.25rem;accent-color:var(--accent);flex:0 0 auto}
+.todo input:checked + span{color:var(--muted);text-decoration:line-through}
+footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;text-align:center}
+@media (max-width:720px){
+  .terms li{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  body{font-size:1.02rem}
+  .flow li:not(:last-child){margin-right:0}
+  .flow li:not(:last-child)::after{display:none}
+  .file pre{font-size:.9rem}
+}
+</style>
+
+<style>
+/* ============================================
+   HTML Visual Editor v2 — Injected Styles (embedded)
+   Design: Claude Design System
+   ============================================ */
+
+[data-hve-hovered] {
+  outline: 2px dashed #cc785c !important;
+  outline-offset: 2px !important;
+  cursor: pointer !important;
+}
+
+td[data-hve-hovered],
+th[data-hve-hovered],
+tr[data-hve-hovered] {
+  outline-offset: -2px !important;
+}
+
+[data-hve-selected] {
+  outline: 2px solid #cc785c !important;
+  outline-offset: 2px !important;
+  cursor: default;
+  touch-action: none;
+}
+
+[data-hve-dragging] {
+  touch-action: none;
+}
+
+[data-hve-handle] {
+  touch-action: none;
+}
+
+[data-hve-selected]:not(td):not(th):not(tr):not(thead):not(tbody):not(tfoot):not(table) {
+  position: relative;
+}
+
+
+td[data-hve-selected],
+th[data-hve-selected],
+tr[data-hve-selected] {
+  outline-offset: -2px !important;
+}
+
+table[data-hve-selected] {
+  outline-offset: 2px !important;
+  position: relative;
+}
+
+[data-hve-dragging] {
+  opacity: 0.85 !important;
+  outline: 2px dashed #a9583e !important;
+  cursor: grabbing !important;
+  box-shadow: 0 8px 32px rgba(20,20,19,0.2), 0 2px 8px rgba(204,120,92,0.15) !important;
+  transition: box-shadow 0.15s ease, opacity 0.15s ease !important;
+  z-index: 10000 !important;
+}
+
+[data-hve-editing] {
+  outline: 2px solid #a9583e !important;
+  outline-offset: 2px !important;
+  cursor: text !important;
+  min-height: 1em;
+}
+
+td[data-hve-editing],
+th[data-hve-editing] {
+  outline-offset: -2px !important;
+}
+
+/* Firefox scrollbar styling */
+[data-hve-editor],
+[data-hve-toolbar],
+[data-hve-context-menu],
+[data-hve-page-sorter],
+[data-hve-chart-panel] {
+  scrollbar-width: thin;
+  scrollbar-color: #8e8b82 transparent;
+}
+
+/* ---- Floating Toolbar ---- */
+[data-hve-toolbar] {
+  position: fixed;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 10px;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 14px;
+  box-shadow: 0 4px 24px rgba(20,20,19,0.12), 0 1px 4px rgba(20,20,19,0.08);
+  z-index: 2147483644;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+  backdrop-filter: blur(8px);
+  writing-mode: horizontal-tb;
+  direction: ltr;
+  text-align: left;
+  word-break: normal;
+  word-wrap: normal;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
+  text-indent: 0;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+[data-hve-toolbar] .hve-tb-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+[data-hve-toolbar] * {
+  writing-mode: horizontal-tb;
+  direction: ltr;
+  word-break: normal;
+  box-sizing: border-box;
+}
+
+[data-hve-toolbar] .hve-tb-sep {
+  width: 1px;
+  height: 22px;
+  background: #e6dfd8;
+  margin: 0 4px;
+}
+
+[data-hve-toolbar] button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  color: #3d3d3a;
+  transition: all 0.15s ease;
+  padding: 0;
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+[data-hve-toolbar] button:hover {
+  background: #f5f0e8;
+  color: #141413;
+}
+
+[data-hve-toolbar] button:active {
+  background: #e6dfd8;
+  transform: scale(0.93);
+}
+
+[data-hve-toolbar] button.hve-active {
+  background: #cc785c;
+  color: white;
+}
+
+[data-hve-toolbar] button.hve-active:hover {
+  background: #a9583e;
+}
+
+[data-hve-toolbar] .hve-tb-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 64px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* ---- Dropdown ---- */
+[data-hve-dropdown] {
+  position: fixed;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(20,20,19,0.15);
+  padding: 6px;
+  z-index: 2147483645;
+  min-width: 140px;
+  max-height: 320px;
+  overflow-y: auto;
+  animation: hve-dropdown-in 0.15s ease;
+  white-space: normal;
+}
+
+[data-hve-dropdown] .hve-dd-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #3d3d3a;
+  transition: background 0.12s;
+  white-space: nowrap;
+}
+
+[data-hve-dropdown] .hve-dd-item:hover {
+  background: #f5f0e8;
+  color: #141413;
+}
+
+[data-hve-dropdown] .hve-dd-item .hve-dd-icon {
+  font-size: 15px;
+  width: 20px;
+  text-align: center;
+}
+
+[data-hve-dropdown] .hve-dd-divider {
+  height: 1px;
+  background: #e6dfd8;
+  margin: 4px 0;
+}
+
+@keyframes hve-dropdown-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* ---- Insert Indicator ---- */
+[data-hve-insert-indicator] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #cc785c;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 2147483640;
+  animation: hve-indicator-pulse 1.5s ease infinite;
+}
+
+@keyframes hve-indicator-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* ---- Insert Panel ---- */
+[data-hve-insert-panel] {
+  position: fixed;
+  z-index: 2147483646;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(20,20,19,0.18), 0 2px 8px rgba(20,20,19,0.08);
+  padding: 8px;
+  min-width: 200px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  animation: hve-panel-in 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-hve-insert-panel] .hve-ip-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8e8b82;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 8px 12px 6px;
+}
+
+[data-hve-insert-panel] .hve-ip-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+[data-hve-insert-panel] .hve-ip-item:hover {
+  background: #f5f0e8;
+}
+
+[data-hve-insert-panel] .hve-ip-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  background: #f5f0e8;
+}
+
+[data-hve-insert-panel] .hve-ip-text {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-hve-insert-panel] .hve-ip-text span:first-child {
+  font-size: 13px;
+  font-weight: 500;
+  color: #141413;
+}
+
+[data-hve-insert-panel] .hve-ip-text span:last-child {
+  font-size: 11px;
+  color: #8e8b82;
+  margin-top: 1px;
+}
+
+@keyframes hve-panel-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ---- Dialog ---- */
+[data-hve-dialog-overlay] {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(20,20,19,0.4);
+  backdrop-filter: blur(4px);
+  z-index: 2147483645;
+  animation: hve-fade-in 0.2s ease;
+}
+
+[data-hve-dialog] {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  z-index: 2147483646;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 16px;
+  box-shadow: 0 16px 48px rgba(20,20,19,0.2);
+  padding: 28px;
+  min-width: 320px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  animation: hve-dialog-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-hve-dialog] h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: #141413;
+  margin-bottom: 20px;
+}
+
+[data-hve-dialog] label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6c6a64;
+  margin-bottom: 6px;
+}
+
+[data-hve-dialog] input[type="number"],
+[data-hve-dialog] input[type="text"],
+[data-hve-dialog] select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e6dfd8;
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #faf9f5;
+  color: #141413;
+  transition: border-color 0.2s;
+}
+
+[data-hve-dialog] input:focus,
+[data-hve-dialog] select:focus {
+  outline: none;
+  border-color: #cc785c;
+  box-shadow: 0 0 0 3px rgba(204,120,92,0.12);
+}
+
+[data-hve-dialog] .hve-dialog-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+[data-hve-dialog] .hve-btn-cancel {
+  padding: 9px 18px;
+  border: 1px solid #e6dfd8;
+  border-radius: 10px;
+  background: #faf9f5;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: #3d3d3a;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+[data-hve-dialog] .hve-btn-cancel:hover {
+  background: #f5f0e8;
+}
+
+[data-hve-dialog] .hve-btn-confirm {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #cc785c, #a9583e);
+  color: white;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  box-shadow: 0 2px 8px rgba(204,120,92,0.3);
+  transition: all 0.15s;
+}
+
+[data-hve-dialog] .hve-btn-confirm:hover {
+  background: #a9583e;
+  box-shadow: 0 4px 12px rgba(204,120,92,0.4);
+}
+
+@keyframes hve-dialog-in {
+  from { opacity: 0; transform: translate(-50%,-50%) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+}
+
+@keyframes hve-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---- Toast ---- */
+@keyframes hve-toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* ---- Resize Handles ---- */
+[data-hve-resize-container] {
+  pointer-events: none;
+}
+
+[data-hve-handle] {
+  pointer-events: all;
+  transition: background 0.15s, transform 0.15s;
+}
+
+[data-hve-handle]:hover {
+  background: #a9583e !important;
+  transform: scale(1.3);
+}
+
+/* ---- Context Menu ---- */
+[data-hve-context-menu] {
+  position: fixed;
+  z-index: 2147483647;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(20,20,19,0.15);
+  padding: 6px;
+  min-width: 180px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  animation: hve-dropdown-in 0.15s ease;
+}
+
+[data-hve-context-menu] .hve-cm-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #3d3d3a;
+  transition: background 0.12s;
+}
+
+[data-hve-context-menu] .hve-cm-item:hover {
+  background: #f5f0e8;
+  color: #141413;
+}
+
+[data-hve-context-menu] .hve-cm-item.danger {
+  color: #EF4444;
+}
+
+[data-hve-context-menu] .hve-cm-item.danger:hover {
+  background: #FEF2F2;
+}
+
+[data-hve-context-menu] .hve-cm-divider {
+  height: 1px;
+  background: #e6dfd8;
+  margin: 4px 0;
+}
+
+[data-hve-context-menu] .hve-cm-icon {
+  width: 18px;
+  text-align: center;
+  font-size: 14px;
+}
+
+[data-hve-context-menu] .hve-cm-shortcut {
+  margin-left: auto;
+  font-size: 11px;
+  color: #e6dfd8;
+  font-family: 'SF Mono', monospace;
+}
+
+/* ---- Status Indicator ---- */
+[data-hve-status] {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: linear-gradient(135deg, #cc785c, #a9583e);
+  color: white;
+  border-radius: 24px;
+  font: 13px/1.4 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgba(204,120,92,0.35);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s;
+}
+
+[data-hve-status]:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(204,120,92,0.45);
+}
+
+[data-hve-status] .hve-status-dot {
+  width: 8px;
+  height: 8px;
+  background: #10B981;
+  border-radius: 50%;
+  animation: hve-pulse 2s ease infinite;
+}
+
+@keyframes hve-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ---- Quick Add Button ---- */
+[data-hve-quick-add] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---- Multi-select ---- */
+[data-hve-multi-selected] {
+  outline: 2px solid #cc785c !important;
+  outline-offset: 2px !important;
+  cursor: move !important;
+  box-shadow: 0 0 0 4px rgba(204, 120, 92, 0.12) !important;
+}
+
+[data-hve-marquee-preview] {
+  outline: 2px dashed #cc785c !important;
+  outline-offset: 1px !important;
+  box-shadow: 0 0 0 3px rgba(204, 120, 92, 0.1) !important;
+}
+
+[data-hve-marquee] {
+  transition: none !important;
+}
+
+[data-hve-multi-toast] {
+  position: fixed;
+  bottom: 64px;
+  right: 20px;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 14px;
+  font: 13px/1.4 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #3d3d3a;
+  box-shadow: 0 4px 16px rgba(20, 20, 19, 0.12);
+  user-select: none;
+  animation: hve-panel-in 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-hve-multi-toast] .hve-multi-info-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-hve-multi-toast] .hve-multi-dot {
+  width: 8px;
+  height: 8px;
+  background: #cc785c;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+[data-hve-multi-toast] b {
+  color: #cc785c;
+  font-weight: 700;
+}
+
+[data-hve-multi-toast] .hve-multi-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0;
+}
+
+[data-hve-multi-toast] .hve-multi-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  color: #3d3d3a;
+  transition: all 0.12s ease;
+  padding: 0;
+}
+
+[data-hve-multi-toast] .hve-multi-actions button:hover {
+  background: #f5f0e8;
+  color: #141413;
+}
+
+[data-hve-multi-toast] .hve-multi-actions button:active {
+  background: #e6dfd8;
+  transform: scale(0.92);
+}
+
+[data-hve-multi-toast] .hve-multi-actions .hve-multi-btn-danger:hover {
+  background: #FEF2F2;
+  color: #EF4444;
+}
+
+[data-hve-multi-toast] .hve-multi-sep {
+  width: 1px;
+  height: 18px;
+  background: #e6dfd8;
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+[data-hve-multi-toast] .hve-multi-hint {
+  color: #e6dfd8;
+  font-size: 11px;
+}
+
+/* ---- Locked Elements ---- */
+[data-hve-locked] {
+  cursor: not-allowed !important;
+  position: relative;
+}
+
+[data-hve-group][data-hve-selected] {
+  outline-style: dashed !important;
+  outline-color: #5db8a6 !important;
+}
+
+[data-hve-group][data-hve-selected]::before {
+  content: 'Group' !important;
+  background: #5db8a6 !important;
+}
+
+[data-hve-locked]::after {
+  content: '🔒';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-size: 12px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+[data-hve-locked][data-hve-selected] {
+  outline-color: #8e8b82 !important;
+}
+
+[data-hve-context-menu] .hve-cm-item.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+  cursor: default;
+}
+
+/* ---- Page Sorter ---- */
+[data-hve-page-sorter] {
+  position: fixed;
+  top: 60px;
+  right: 20px;
+  z-index: 2147483646;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(20,20,19,0.18), 0 2px 8px rgba(20,20,19,0.08);
+  width: 340px;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  animation: hve-panel-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-hve-page-sorter] .hve-ps-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #e6dfd8;
+  background: #f5f0e8;
+  border-radius: 16px 16px 0 0;
+  flex-shrink: 0;
+}
+
+[data-hve-page-sorter] .hve-ps-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #141413;
+}
+
+[data-hve-page-sorter] .hve-ps-count {
+  font-size: 11px;
+  color: #cc785c;
+  background: #efe9de;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+[data-hve-page-sorter] .hve-ps-close {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #8e8b82;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+[data-hve-page-sorter] .hve-ps-close:hover {
+  background: #f5f0e8;
+  color: #141413;
+}
+
+[data-hve-page-sorter] .hve-ps-list {
+  overflow-y: auto;
+  padding: 8px;
+  flex: 1;
+}
+
+[data-hve-page-sorter] .hve-ps-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 2px solid transparent;
+  margin-bottom: 4px;
+}
+
+[data-hve-page-sorter] .hve-ps-item:hover {
+  background: #f5f0e8;
+}
+
+[data-hve-page-sorter] .hve-ps-item.active {
+  border-color: #cc785c;
+  background: #efe9de;
+}
+
+[data-hve-page-sorter] .hve-ps-item.dragging {
+  opacity: 0.5;
+  transform: scale(0.95);
+}
+
+[data-hve-page-sorter] .hve-ps-item.drag-over {
+  border-color: #cc785c;
+  background: #efe9de;
+}
+
+[data-hve-page-sorter] .hve-ps-thumb {
+  flex-shrink: 0;
+}
+
+[data-hve-page-sorter] .hve-ps-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-hve-page-sorter] .hve-ps-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-hve-page-sorter] .hve-ps-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #cc785c;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+[data-hve-page-sorter] .hve-ps-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: #141413;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-hve-page-sorter] .hve-ps-actions {
+  display: flex;
+  gap: 4px;
+}
+
+[data-hve-page-sorter] .hve-ps-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #e6dfd8;
+  border-radius: 6px;
+  background: #faf9f5;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  padding: 0;
+}
+
+[data-hve-page-sorter] .hve-ps-btn:hover:not(:disabled) {
+  background: #f5f0e8;
+  border-color: #cc785c;
+}
+
+[data-hve-page-sorter] .hve-ps-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* ---- Alignment Guides ---- */
+[data-hve-guide] {
+  pointer-events: none !important;
+  opacity: 0.8;
+}
+
+/* ---- Format Brush ---- */
+[data-hve-format-brush] * {
+  cursor: copy !important;
+}
+
+[data-hve-format-brush] [data-hve-hovered] {
+  outline-color: #5db8a6 !important;
+  outline-style: dashed !important;
+}
+
+/* ---- Color Panel ---- */
+[data-hve-color-panel] {
+  position: fixed;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(20,20,19,0.15);
+  padding: 12px;
+  z-index: 2147483646;
+  width: 240px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  animation: hve-dropdown-in 0.15s ease;
+  white-space: normal;
+}
+
+[data-hve-color-panel] .hve-cp-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8e8b82;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+[data-hve-color-panel] .hve-cp-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  margin-bottom: 10px;
+}
+
+[data-hve-color-panel] .hve-cp-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+  box-sizing: border-box;
+}
+
+[data-hve-color-panel] .hve-cp-swatch:hover {
+  transform: scale(1.2);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  z-index: 1;
+  position: relative;
+}
+
+[data-hve-color-panel] .hve-cp-swatch.active {
+  outline: 2px solid #cc785c;
+  outline-offset: 2px;
+  transform: scale(1.15);
+}
+
+[data-hve-color-panel] .hve-cp-custom {
+  border-top: 1px solid #e6dfd8;
+  padding-top: 8px;
+}
+
+[data-hve-color-panel] .hve-cp-custom label {
+  font-size: 11px;
+  font-weight: 500;
+  color: #8e8b82;
+  display: block;
+  margin-bottom: 6px;
+}
+
+[data-hve-color-panel] .hve-cp-custom-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+[data-hve-color-panel] .hve-cp-native {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e6dfd8;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 2px;
+  background: #faf9f5;
+  flex-shrink: 0;
+}
+
+[data-hve-color-panel] .hve-cp-native::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+[data-hve-color-panel] .hve-cp-native::-webkit-color-swatch {
+  border: none;
+  border-radius: 5px;
+}
+
+[data-hve-color-panel] .hve-cp-hex {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #e6dfd8;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: 'SF Mono', monospace;
+  color: #141413;
+  background: #faf9f5;
+  text-transform: uppercase;
+}
+
+[data-hve-color-panel] .hve-cp-hex:focus {
+  outline: none;
+  border-color: #cc785c;
+  box-shadow: 0 0 0 3px rgba(204,120,92,0.12);
+}
+
+/* ---- Content Boxes ---- */
+[data-hve-content-box] {
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+[data-hve-content-box]:hover {
+  border-color: #e6dfd8 !important;
+}
+
+[data-hve-content-box][data-hve-selected] {
+  border-color: #cc785c !important;
+  box-shadow: 0 0 0 3px rgba(204, 120, 92, 0.1) !important;
+}
+
+[data-hve-content-box].hve-drop-hover {
+  border-color: #cc785c !important;
+  background: rgba(204, 120, 92, 0.04) !important;
+  box-shadow: 0 0 0 3px rgba(204, 120, 92, 0.12) !important;
+}
+
+[data-hve-box-toolbar] button:hover {
+  border-color: #cc785c !important;
+  background: #efe9de !important;
+  transform: scale(1.08);
+}
+
+[data-hve-box-toolbar] button:active {
+  transform: scale(0.95);
+}
+
+[data-hve-placeholder] {
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+[data-hve-content-box]:hover [data-hve-placeholder] {
+  opacity: 1;
+}
+
+/* ---- Image Drop Overlay ---- */
+[data-hve-drop-overlay] {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 2147483645;
+  background: rgba(204, 120, 92, 0.06);
+  border: 3px dashed #cc785c;
+  pointer-events: none;
+  animation: hve-drop-overlay-in 0.25s ease;
+}
+
+[data-hve-drop-overlay] .hve-drop-content {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 48px;
+  background: rgba(250, 249, 245, 0.95);
+  border: 2px solid #cc785c;
+  border-radius: 20px;
+  box-shadow: 0 8px 40px rgba(204, 120, 92, 0.2);
+  backdrop-filter: blur(8px);
+}
+
+[data-hve-drop-overlay] .hve-drop-content span {
+  font: 16px/1.4 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 600;
+  color: #cc785c;
+  letter-spacing: 0.3px;
+}
+
+@keyframes hve-drop-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+[data-hve-drop-indicator] {
+  animation: hve-drop-indicator-pulse 1s ease infinite;
+}
+
+@keyframes hve-drop-indicator-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* ---- Floating Elements (absolute-positioned, styled identically to flow-mode elements) ---- */
+
+/* Prevent [data-hve-selected] position:relative from overriding float absolute positioning.
+   Inline style (position:absolute) already wins over CSS rules, but this guard ensures
+   no specificity edge case can break it. */
+[data-hve-floating][data-hve-selected] {
+  position: absolute !important;
+}
+
+@keyframes hve-float-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+[data-hve-floating].hve-float-new {
+  animation: hve-float-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---- Insert Panel Mode Toggle ---- */
+.hve-ip-mode-toggle {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #f5f0e8;
+  border-radius: 10px;
+  margin: 4px 8px;
+}
+
+.hve-ip-mode-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  color: #6c6a64;
+  transition: all 0.15s;
+}
+
+.hve-ip-mode-btn:hover {
+  color: #3d3d3a;
+  background: rgba(255,255,255,0.6);
+}
+
+.hve-ip-mode-btn.active {
+  background: #faf9f5;
+  color: #cc785c;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(20,20,19,0.08);
+}
+
+.hve-ip-divider {
+  height: 1px;
+  background: #e6dfd8;
+  margin: 4px 0;
+}
+
+/* ---- PDF Pagination ---- */
+[data-hve-pdf-panel] {
+  position: fixed;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 260px;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 14px;
+  box-shadow: 0 4px 24px rgba(20,20,19,0.12), 0 1px 4px rgba(20,20,19,0.08);
+  z-index: 2147483645;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  animation: hve-pdf-panel-in 0.3s cubic-bezier(0.4,0,0.2,1);
+  overflow: hidden;
+}
+
+@keyframes hve-pdf-panel-in {
+  from { opacity: 0; transform: translateY(-50%) translateX(12px); }
+  to { opacity: 1; transform: translateY(-50%) translateX(0); }
+}
+
+.hve-pdf-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e6dfd8;
+  background: #f5f0e8;
+}
+
+.hve-pdf-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #141413;
+}
+
+.hve-pdf-close {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #6c6a64;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hve-pdf-close:hover {
+  background: #f5f0e8;
+  color: #141413;
+}
+
+.hve-pdf-body {
+  padding: 12px 14px;
+}
+
+.hve-pdf-row {
+  margin-bottom: 10px;
+}
+
+.hve-pdf-row label {
+  display: block;
+  font-size: 11px;
+  color: #6c6a64;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.hve-pdf-row select,
+.hve-pdf-row input[type="number"] {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #e6dfd8;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #141413;
+  background: #faf9f5;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.hve-pdf-row select:focus,
+.hve-pdf-row input:focus {
+  border-color: #cc785c;
+  box-shadow: 0 0 0 2px rgba(204,120,92,0.1);
+}
+
+.hve-pdf-row input[type="range"] {
+  width: calc(100% - 45px);
+  vertical-align: middle;
+  accent-color: #cc785c;
+}
+
+.hve-pdf-scale-label {
+  font-size: 11px;
+  color: #6c6a64;
+  margin-left: 4px;
+}
+
+.hve-pdf-toggle {
+  display: flex;
+  gap: 4px;
+}
+
+.hve-pdf-toggle button {
+  flex: 1;
+  padding: 5px 10px;
+  border: 1px solid #e6dfd8;
+  border-radius: 8px;
+  background: #faf9f5;
+  font-size: 12px;
+  color: #6c6a64;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.hve-pdf-toggle button.active {
+  background: #efe9de;
+  color: #cc785c;
+  border-color: #cc785c;
+  font-weight: 500;
+}
+
+.hve-pdf-margins {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 4px;
+}
+
+.hve-pdf-margins input {
+  width: 100% !important;
+  text-align: center;
+  padding: 4px 2px !important;
+  font-size: 11px !important;
+}
+
+.hve-pdf-divider {
+  height: 1px;
+  background: #e6dfd8;
+  margin: 10px 0;
+}
+
+.hve-pdf-info {
+  font-size: 13px;
+  color: #cc785c;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.hve-pdf-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hve-pdf-btn-primary {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #cc785c, #a9583e);
+  color: white;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.hve-pdf-btn-primary:hover {
+  box-shadow: 0 2px 12px rgba(204,120,92,0.3);
+  transform: translateY(-1px);
+}
+
+.hve-pdf-btn {
+  width: 100%;
+  padding: 6px 12px;
+  border: 1px solid #e6dfd8;
+  border-radius: 10px;
+  background: #faf9f5;
+  color: #3d3d3a;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.hve-pdf-btn:hover {
+  background: #f5f0e8;
+  border-color: #cc785c;
+}
+
+.hve-pdf-row-compact {
+  margin-bottom: 6px;
+}
+.hve-pdf-row-compact label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #3d3d3a;
+  cursor: pointer;
+}
+.hve-pdf-row-compact input[type="checkbox"] {
+  width: auto;
+  accent-color: #cc785c;
+}
+
+.hve-pdf-custom-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.hve-pdf-custom-size input {
+  flex: 1;
+  padding: 5px 6px;
+  border: 1px solid #e6dfd8;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #141413;
+  background: #faf9f5;
+  outline: none;
+  box-sizing: border-box;
+  text-align: center;
+}
+.hve-pdf-custom-size input:focus {
+  border-color: #cc785c;
+  box-shadow: 0 0 0 2px rgba(204,120,92,0.1);
+}
+.hve-pdf-custom-size span {
+  font-size: 12px;
+  color: #6c6a64;
+  flex-shrink: 0;
+}
+
+[data-hve-pdf-overlay] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  z-index: 2147483639;
+}
+
+.hve-pdf-break-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px dashed #cc785c;
+  pointer-events: none;
+}
+
+.hve-pdf-break-line.hve-pdf-break-manual {
+  border-top-color: #3B82F6;
+  border-top-style: solid;
+}
+
+.hve-pdf-break-line.hve-pdf-break-slide {
+  border-top-color: #10B981;
+  border-top-style: dotted;
+}
+
+.hve-pdf-break-label {
+  position: absolute;
+  left: 12px;
+  top: -18px;
+  font: 10px/1 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: white;
+  background: #cc785c;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.hve-pdf-break-manual .hve-pdf-break-label {
+  background: #3B82F6;
+}
+
+.hve-pdf-break-slide .hve-pdf-break-label {
+  background: #10B981;
+}
+
+.hve-pdf-page-number {
+  position: absolute;
+  right: 12px;
+  top: -18px;
+  font: 10px/1 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: white;
+  background: #cc785c;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+[data-hve-toolbar] button[data-action="pdf-paginator"] {
+  display: none;
+}
+
+/* ---- Chart Typography ---- */
+[data-hve-chart-panel] {
+  position: fixed;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 260px;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: #faf9f5;
+  border: 1px solid #e6dfd8;
+  border-radius: 14px;
+  box-shadow: 0 4px 24px rgba(20,20,19,0.12), 0 1px 4px rgba(20,20,19,0.08);
+  z-index: 2147483645;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  animation: hve-chart-panel-in 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+
+@keyframes hve-chart-panel-in {
+  from { opacity: 0; transform: translateY(-50%) translateX(12px); }
+  to { opacity: 1; transform: translateY(-50%) translateX(0); }
+}
+
+[data-hve-chart-panel] {
+  scrollbar-width: thin;
+  scrollbar-color: #e6dfd8 transparent;
+}
+
+[data-hve-chart-panel]::-webkit-scrollbar {
+  width: 4px;
+}
+
+[data-hve-chart-panel]::-webkit-scrollbar-thumb {
+  background: #e6dfd8;
+  border-radius: 4px;
+}
+
+.hve-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e6dfd8;
+  background: #f5f0e8;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.hve-chart-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #141413;
+}
+
+.hve-chart-close {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #6c6a64;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hve-chart-close:hover {
+  background: #f5f0e8;
+  color: #141413;
+}
+
+.hve-chart-body {
+  padding: 12px 14px;
+}
+
+.hve-chart-section {
+  margin-bottom: 4px;
+}
+
+.hve-chart-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8e8b82;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.hve-chart-divider {
+  height: 1px;
+  background: #e6dfd8;
+  margin: 10px 0;
+}
+
+.hve-chart-template-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.hve-chart-template-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border: 1px solid #e6dfd8;
+  border-radius: 10px;
+  background: #faf9f5;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.hve-chart-template-btn:hover {
+  background: #efe9de;
+  border-color: #cc785c;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(204,120,92,0.12);
+}
+
+.hve-chart-template-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.hve-chart-template-name {
+  font-size: 10px;
+  color: #3d3d3a;
+  font-weight: 500;
+}
+
+.hve-chart-typo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hve-chart-typo-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #e6dfd8;
+  border-radius: 8px;
+  background: #faf9f5;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+
+.hve-chart-typo-btn:hover {
+  background: #f5f0e8;
+  border-color: #cc785c;
+}
+
+.hve-chart-typo-preview {
+  font-size: 14px;
+  color: #141413;
+  min-width: 55px;
+}
+
+.hve-chart-typo-name {
+  font-size: 11px;
+  color: #6c6a64;
+  font-weight: 500;
+}
+
+.hve-chart-fine-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hve-chart-ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hve-chart-ctrl-row label {
+  font-size: 11px;
+  color: #6c6a64;
+  min-width: 50px;
+  font-weight: 500;
+}
+
+.hve-chart-ctrl-row input[type="range"] {
+  flex: 1;
+  accent-color: #cc785c;
+  height: 4px;
+}
+
+.hve-chart-ctrl-row select {
+  flex: 1;
+  padding: 3px 6px;
+  border: 1px solid #e6dfd8;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #141413;
+  background: #faf9f5;
+}
+
+.hve-chart-ctrl-val {
+  font-size: 10px;
+  color: #8e8b82;
+  min-width: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-hve-toolbar] button[data-action="chart-typo"].hve-tb-chart-active {
+  background: #ECFDF5;
+  color: #10B981;
+  box-shadow: inset 0 0 0 1px rgba(16,185,129,0.2);
+}
+</style></head>
+<body class="hve-web-active hve-edit-mode">
+<div class="top">
+  <div class="top-row">
+    <div class="brand">CMake<span> / </span><span lang="fr">chez vous</span></div>
+    
+  </div>
+  <nav class="chips" aria-label="Steps"><button type="button" class="chip" data-target="s1">1</button>
+    <button type="button" class="chip" data-target="s2">2</button>
+    <button type="button" class="chip" data-target="s3" aria-current="true">3</button>
+    <button type="button" class="chip" data-target="s4">4</button>
+    <button type="button" class="chip" data-target="s5">5</button>
+    <button type="button" class="chip" data-target="s6">6</button>
+    <button type="button" class="chip" data-target="recap">✓</button>
+    <span class="chipsep"></span><button type="button" class="chip further" data-target="s7">7</button>
+    <button type="button" class="chip further" data-target="s8">8</button>
+    <button type="button" class="chip further" data-target="s9">9</button>
+    <button type="button" class="chip further" data-target="s10">10</button>
+    <button type="button" class="chip further" data-target="s11">11</button>
+    <button type="button" class="chip further" data-target="s12">12</button>
+    <button type="button" class="chip further" data-target="s13">13</button>
+    <button type="button" class="chip further" data-target="s14">14</button>
+    <button type="button" class="chip further" data-target="s15">15</button>
+  </nav>
+</div>
+
+<main class="wrap">
+  <header class="intro">
+    <h1><span lang="fr">CMake chez</span></h1>
+    <p><span lang="fr">Six étapes pour les bases puis une partie pour aller plus loin. Faites les encadrés « À essayer » dans <code>class-demo</code>. En jaune, des modèles, à remplacer quand vous ferez le CMakeLists</span></p>
+    <aside class="before"><h2><span lang="fr">Avant de commencer</span></h2>
+      <ul class="ticks" style="">
+        <li style="cursor: move;"><span lang="fr" style="cursor: move;"><code>cmake --version</code> affiche 4.2 ou plus pour Visual Studio 2026 (voir 3), sinon 3.20 suffit&nbsp;</span></li>
+        <li><span lang="fr" style="cursor: move;">Un compilateur C++ est installé (Visual Studio, g++ ou clang) mais ça devrait déjà être le cas</span></li>
+        <li><span lang="fr">Ouvrez le dossier <code>class-demo</code>. Vous allez écrire son <code>CMakeLists.txt</code>(soit en même temps, soit pour vous tester à la fin)</span></li>
+      </ul></aside>
+  </header>
+
+  <div class="part"><h2><span lang="fr">Les bases</span></h2><p></p></div>
+  <section class="step" id="s1" data-part="class" data-num="1"><header class="step-head"><span class="num">1</span><h2><span lang="fr">Ce que fait CMake</span></h2></header>
+    <p class="say"><span lang="fr">CMake ne compile pas. Il écrit la recette que suit votre compilateur.</span></p><ol class="flow">
+      <li><b><span lang="fr">Votre code</span></b><small><span lang="fr">+ CMakeLists.txt</span></small></li>
+      <li><b><span lang="fr">CMake</span></b><small><span lang="fr">écrit la recette</span></small></li>
+      <li><b><span lang="fr">Fichiers de build</span></b><small><span lang="fr">Visual Studio, Ninja, Makefiles</span></small></li>
+      <li><b><span lang="fr">Compilateur</span></b><small><span lang="fr">compile</span></small></li> <!--  No shit-->
+      <li><b><span lang="fr">Votre jeu/app</span></b><small><span lang="fr">l’executable</span></small></li>
+    
+    </ol><ul class="points">
+      <li><span lang="fr">Un seul <code>CMakeLists.txt</code> peut couvrir tous les systèmes (Windows, Linux, macOS)</span></li>
+      <li><span lang="fr">Tous les IDE savent l’ouvrir : Visual Studio, VS Code, CLion.</span></li>
+      <li><span lang="fr">On partage le <code>CMakeLists.txt + sources</code>, jamais les fichiers générés. (sinon, autant donner le .sln et pas utiliser CMake)</span></li>
+    
+    </ul></section><section class="step" id="s2" data-part="class" data-num="2" style="cursor: move;"><header class="step-head"><span class="num">2</span><h2><span lang="fr">Le plus petit CMakeLists</span></h2></header>
+      <p class="say"><span lang="fr">Trois lignes suffisent pour builder un executable.</span></p><figure class="file tree"><figcaption><span class="fname">
+        <span lang="fr">Dossier</span></span></figcaption><pre><code><span class="ln">ProjectName/</span><span class="ln">├── CMakeLists.txt</span><span class="ln">├── include/</span><span class="ln">└── src/</span></code></pre></figure><figure class="file syntax" style="cursor: move;"><figcaption style="cursor: move;"><span class="fname">CMakeLists.txt</span><span class="role"><span lang="fr">Syntaxe</span></span></figcaption><pre style="cursor: move;"><code><span class="ln" style="cursor: move; color: rgb(127, 147, 166); background: rgba(0, 0, 0, 0); font-size: 16px; font-weight: 400; font-family: &quot;JetBrains Mono&quot;, ui-monospace, Consolas, &quot;Courier New&quot;, monospace; font-style: normal; text-decoration: none; text-align: start; line-height: 25.6px; letter-spacing: normal; border-radius: 0px; border: 0px rgb(127, 147, 166); box-shadow: none; opacity: 1; padding: 0px; margin: 0px; text-shadow: none;">  # Vous pouvez indiquer une version antérieure à la vôtre</span><span class="ln"><i class="f">cmake_minimum_required</i>(VERSION 3.20)</span><span class="ln" style="cursor: move;"><i class="f">project</i>(<i class="ph">ProjectName</i>)</span><span class="ln" style="cursor: move;">​</span><span class="ln" style="cursor: move;"><i class="f">add_executable</i>(<i class="ph">ExeName</i> <i class="ph">path/main.cpp</i>)</span></code></pre></figure><ul class="terms"><li style=""><code style="cursor: move;">cmake_minimum_required</code><span class="def" style=""><span lang="fr">Plus ancien CMake autorisé à lire ce fichier.</span></span></li><li><code>project(ProjectName)</code><span class="def" style="cursor: move;"><span lang="fr" style="transform: translate(29px, 3.89062px); cursor: move;">Nomme le projet</span></span></li><li style="cursor: move;"><code>add_executable(ExeName files...)</code><span class="def" style="cursor: move;"><span lang="fr" style="cursor: move;">Crée un executable : son nom, puis ses fichiers source.</span></span></li></ul><p class="note" style="cursor: move;"><span lang="fr" style="cursor: move;">Les chemins sont relatifs au <code style="cursor: move;">CMakeLists.txt</code>.</span></p><aside class="callout try" style="cursor: move;"><h3 style="cursor: move;"><span lang="fr">À essayer sur class-demo</span></h3><p style="cursor: move;"><span lang="fr">Dans <code>class-demo</code>, écrivez un <code style="cursor: move;">CMakeLists.txt</code> qui crée l’executable <code>hello</code> à partir de <code>src/hello.cpp</code>.</span></p><p class="note"><span lang="fr">Bloqué ? Regardez</span> <code style="cursor: move;">class-demo/_stages/CMakeLists.step1.txt</code></p></aside></section><section class="step" id="s3" data-part="class" data-num="3" style=""><header class="step-head" style="cursor: move;"><span class="num">3</span><h2><span lang="fr" style="cursor: move;">Configurer, builder, lancer</span></h2></header><p class="say" style="cursor: move;"><span lang="fr" style="cursor: move;">Deux commandes : configurer une fois, builder à chaque fois.</span></p><p class="say" style="font-size: 10px; cursor: move;"><span lang="fr" style="color: rgb(157, 176, 191); background: rgba(0, 0, 0, 0); font-size: 12px; font-weight: 400; font-family: Inter, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; font-style: normal; text-decoration: none; text-align: start; line-height: 24.8px; letter-spacing: normal; border-radius: 0px; border: 0px rgb(157, 176, 191); box-shadow: none; opacity: 1; padding: 0px; margin: 0px; text-shadow: none; cursor: move;">J'ai compris, ça vous suffit pas, on continue, mais je vous préviens, accrochez-vous</span></p><figure class="file term" data-copy="cmake -S . -B build
+cmake --build build
+build/ExeName"><figcaption style="cursor: move;"><span class="fname"><span lang="fr">Terminal</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre style="cursor: move;"><code style=""><span class="ln cm" style="cursor: move;"><span lang="fr" style="cursor: move;"># étape 1 configurer écrire les fichiers de build</span></span><span class="ln cmd" style="cursor: move;">cmake -S . -B build</span><span class="ln cm" style="cursor: move;"><span lang="fr" style="cursor: move;">#On l'appellera build par convention, mais n'importe quel nom fonctionne</span><span lang="fr" style="transform: translate(-1px, 2.59375px); cursor: move;">
+
+# 2. build (compile)</span></span><span class="ln cmd" style="cursor: move;">cmake --build build</span><span class="ln cm" style="cursor: move;"><span lang="fr"># 3. lancer</span></span><span class="ln cmd" style="cursor: move;">build/ExeName</span></code></pre></figure><ul class="terms"><li><code>-S .</code><span class="def" style=""><span lang="fr" style="cursor: move;">Les sources sont ici.</span></span></li><li><code>-B build</code><span class="def" style="cursor: move;"><span lang="fr" style="cursor: move;">Ce qui est généré va dans build/</span></span></li></ul><div class="tablewrap"><table class="where" style=""><thead><tr><th><span lang="fr">Vous utilisez</span></th><th style="cursor: move;"><span lang="fr">L’executable est dans</span></th></tr></thead><tbody><tr><td style="cursor: move;">Visual Studio</td><td style="cursor: move;"><code style="cursor: move;">build\Debug\ExeName.exe OU build\Release\ExeName.exe</code></td></tr><tr><td style="cursor: move;">Ninja, Makefiles</td><td style="cursor: move;"><code style="cursor: move;">build/ExeName</code></td></tr></tbody></table></div><aside class="callout" style=""><h3><span lang="fr" style="cursor: move;">Besoin d’une solution Visual Studio ? (Fortement recommandé)</span></h3><p style=""><span lang="fr" style="cursor: text;">Vous pouvez choisir le generator avec <code>-G</code>. Sinon CMake va en utiliser un autre et vous obtiendrez un exe par défaut</span></p><figure class="file term" data-copy="cmake -S . -B build -G &quot;Visual Studio 18 2026&quot;
+cmake -S . -B build -G &quot;Visual Studio 17 2022&quot;
+cmake --open build
+cmake --build build --config Debug"><figcaption><span class="fname"><span lang="fr">Terminal</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code style=""><span class="ln cm" style="cursor: move;"><span lang="fr" style="cursor: move;"># Visual Studio 2026 : crée ProjectName.slnx (CMake 4.2+ requis)</span></span><span class="ln cmd" style="cursor: move;">cmake -S . -B build -G "Visual Studio 18 2026"</span><span class="ln cm" style="cursor: move;"><span lang="fr" style="cursor: move;"># Visual Studio 2022 : crée ProjectName.sln</span></span><span class="ln cmd" style="cursor: move;">cmake -S . -B build -G "Visual Studio 17 2022"</span><span class="ln cm" style="cursor: move;"><span lang="fr" style="cursor: move;"># ouvrir la solution (ou juste ouvrez le dossier build)</span></span><span class="ln cmd" style="cursor: move;">cmake --open build</span><span class="ln cm" style=""><span lang="fr" style="transform: translate(-1px, 0px); cursor: move;"># ou build sans lancer VS</span></span><span class="ln cmd">cmake --build build --config Debug</span></code></pre></figure><ul class="points"><li style="cursor: move;"><span lang="fr" style="cursor: move;">La solution est <code style="cursor: move;">build/ProjectName.slnx</code>, nommée d’après <code>project()</code>.</span></li><li style=""><span lang="fr" style="cursor: move;">Aucun <code>.exe</code> n’existe tant que la solution n’est pas build (si générée avec Visual Studio) ou avec <code style="cursor: text;">cmake --build build --config Debug</code> (ou&nbsp;<code style="cursor: text;">Release</code>&nbsp;). Sans précision, c’est Debug. L’executable arrive dans <code style="cursor: text;">build\Debug\</code>.</span></li><li><span lang="fr"><code>build/</code> retient le generator. Les <code>cmake -S . -B build</code> suivants refont la solution, inutile de répéter <code>-G</code>.</span></li><li><span lang="fr">Lister les generators : <code>cmake --help</code>, celui par défaut a une <code>*</code>.</span></li><li style="cursor: move;"><span lang="fr" style="cursor: move;">Vous voulez changer de generator ? Supprimez <code style="cursor: move;">build/</code> d’abord.</span></li></ul></aside><p class="note" style=""><span lang="fr" style="cursor: move;">Ajoutez <code>build/</code> au <code>.gitignore</code>. Ou supprimez le avant de push...</span></p></section><section class="step" id="s4" data-part="class" data-num="4"><header class="step-head"><span class="num">4</span><h2 style="cursor: move;"><span lang="fr" style="cursor: move;">Plus d'un fichier, et standard</span></h2></header><p class="say"><span lang="fr">Listez chaque .cpp. Demandez le standard C++.</span></p><figure class="file syntax"><figcaption><span class="fname">CMakeLists.txt</span><span class="role"><span lang="fr">Syntaxe</span></span></figcaption><pre><code><span class="ln" style="cursor: move;"><i class="f">set</i>(CMAKE_CXX_STANDARD 17)</span><span class="ln"><i class="f">set</i>(CMAKE_CXX_STANDARD_REQUIRED <i class="k">ON</i>)</span><span class="ln">​</span><span class="ln"><i class="f">add_executable</i>(<i class="ph" style="cursor: text;">ExeName</i> <i class="ph">path/main.cpp</i> <i class="ph">path/other.cpp</i> <i class="ph">path/other.h</i>)</span><span class="ln"><i class="f">target_include_directories</i>(<i class="ph">ExeName</i> <i class="k">PRIVATE</i> <i class="ph">path/to/headers</i>)</span></code></pre></figure><ul class="terms"><li><code>set(CMAKE_CXX_STANDARD 17)</code><span class="def" style=""><span lang="fr" style="cursor: move;">Utiliser C++17 (ou 14, 20, etc), pour les targets créées après cette ligne.</span></span></li><li><code>CMAKE_CXX_STANDARD_REQUIRED ON</code><span class="def"><span lang="fr">S’arrêter avec une erreur plutôt que de reculer.</span></span></li><li><code>target_include_directories</code><span class="def"><span lang="fr">Où le compilateur cherche <code>#include "file.h"</code>.</span></span></li></ul><aside class="callout"><h3><span lang="fr">Listez aussi les headers</span></h3><ul class="points"><li><span lang="fr">Un <code>.h</code> n’est jamais compilé, et le build marche sans lui dans la liste.</span></li><li><span lang="fr" style="cursor: move;">Mais un header non listé n’apparaîtra&nbsp;<b style="cursor: move;">pas</b> dans la solution.</span></li></ul></aside><p class="note"><span lang="fr">Un projet peut contenir plusieurs executables : un <code>add_executable</code> chacun.</span></p><aside class="callout try" style="cursor: move;"><h3 style="cursor: move;"><span lang="fr">À essayer sur class-demo</span></h3><p style="cursor: move;"><span lang="fr" style="cursor: move;">Demandez C++17. Ajoutez un second executable <code>dice-game</code> avec <code>src/main.cpp</code> et <code>src/Dice.cpp</code>, et listez aussi <code>include/Dice.h</code>. Ajoutez le dossier <code>include/</code> pour le compilateur.</span></p><p class="note" style="cursor: move;"><span lang="fr">Vous devriez voir :</span></p><figure class="file term"><pre style="cursor: move;"><code><span class="ln out" style="cursor: move;">Two rolls: 2 and 4</span></code></pre></figure><p class="note" style="cursor: move;"><span lang="fr">Bloqué ? Regardez</span> <code>class-demo/_stages/CMakeLists.step3.txt</code></p></aside></section><section class="step" id="s5" data-part="class" data-num="5" style=""><header class="step-head" style="cursor: move;"><span class="num">5</span><h2 style="cursor: move;"><span lang="fr">Une library</span></h2></header><p class="say" style="cursor: move;"><span lang="fr" style="cursor: move;">Mettez le code réutilisable dans une library. Linkez les executables à celle-ci.</span></p><div style="cursor: move;"><span lang="fr" style="cursor: move;"><br></span></div><div style="cursor: move; font-size: 14px;">Cas générale, pour les moteur, voir plus bas</div><p></p><figure class="file syntax" style="cursor: move;"><figcaption style="cursor: move;"><span class="fname">CMakeLists.txt</span><span class="role"><span lang="fr">Syntaxe</span></span></figcaption><pre><code><span class="ln"><i class="f">add_library</i>(<i class="ph">LibName</i> <i class="ph">path/lib.cpp</i> <i class="ph">path/lib.h</i>)</span><span class="ln"><i class="f">target_include_directories</i>(<i class="ph">LibName</i> <i class="k">PUBLIC</i> <i class="ph">path/to/headers</i>)</span><span class="ln">​</span><span class="ln"><i class="f">add_executable</i>(<i class="ph">ExeName</i> <i class="ph">path/main.cpp</i>)</span><span class="ln"><i class="f">target_link_libraries</i>(<i class="ph">ExeName</i> <i class="k">PRIVATE</i> <i class="ph">LibName</i>)</span></code></pre></figure><ul class="terms"><li><code>add_library(LibName files...)</code><span class="def"><span lang="fr">Construit du code sans main(). D’autres peuvent l’utiliser.</span></span></li><li><code>PUBLIC path/to/headers</code><span class="def" style=""><span lang="fr" style="cursor: move;">Qui link <code>LibName</code> reçoit aussi ces headers.</span></span></li><li><code>target_link_libraries</code><span class="def"><span lang="fr">Cet executable utilise cette library.</span></span></li></ul><p class="rule"><b>PRIVATE</b> <span lang="fr">seulement moi</span> · <b>PUBLIC</b> <span lang="fr">moi et ceux qui me linkent</span></p><aside class="callout try"><h3><span lang="fr">À essayer sur class-demo</span></h3><p><span lang="fr">Déplacez <code>src/Dice.cpp</code> dans une library nommée <code>dice</code>. Linkez <code>dice-game</code> à celle-ci. Même résultat attendu.</span></p><p class="note"><span lang="fr">Vous devriez voir :</span></p><figure class="file term"><pre><code><span class="ln out" style="cursor: text;">Two rolls: 2 and 4</span></code></pre></figure><p class="note"><span lang="fr">Bloqué ? Regardez</span> <code>class-demo/_stages/CMakeLists.step4.txt</code></p></aside></section><section class="step" id="s6" data-part="class" data-num="6"><header class="step-head"><span class="num">6</span><h2><span lang="fr">Debug, Release, warnings</span></h2></header><p class="say"><span lang="fr" style="cursor: move;">Les warnings trouvent les bug. <br>Debug / Release se choisit au moment du build.</span></p><figure class="file syntax"><figcaption><span class="fname">CMakeLists.txt</span><span class="role"><span lang="fr">Syntaxe</span></span></figcaption><pre><code><span class="ln" style="cursor: move;"><i class="f">if</i>(MSVC)</span><span class="ln" style="cursor: move;">  <i class="f" style="cursor: move;">target_compile_options</i>(<i class="ph" style="cursor: move;">TargetName</i> <i class="k">PRIVATE</i> /W4)</span><span class="ln" style="cursor: move;"><i class="f">else</i>()</span><span class="ln" style="cursor: move;">  <i class="f" style="cursor: move;">target_compile_options</i>(<i class="ph" style="cursor: move;">TargetName</i> <i class="k">PRIVATE</i> -Wall -Wextra)</span><span class="ln" style="cursor: move;"><i class="f">endif</i>()</span></code></pre></figure><ul class="terms"><li><code>if(MSVC)</code><span class="def"><span lang="fr" style="cursor: move;">Le compilateur de Visual Studio veut <code>/W4</code>.</span></span></li><li><code>-Wall -Wextra</code><span class="def" style="cursor: move;"><span lang="fr" style="cursor: move;">La même idée pour GCC / Clang.</span></span></li></ul><figure class="file term" data-copy="cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release"><figcaption><span class="fname"><span lang="fr">Terminal</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln cm"><span lang="fr" style="cursor: move;"># Ninja ou Makefiles : choisir à la configuration</span></span><span class="ln cmd">cmake -S . -B build -DCMAKE_BUILD_TYPE=Release</span><span class="ln cm"><span lang="fr"># Generator Visual Studio : choisir au build</span></span><span class="ln cmd">cmake --build build --config Release</span></code></pre></figure><ul class="points"><li><span lang="fr">Debug : sans optimisation, facile à déboguer.</span></li><li style=""><span lang="fr" style="cursor: move;">Release : plus rapide</span></li><li><span lang="fr" style="cursor: move;">Dans Visual Studio : Je n’ai pas à expliquer comment changer entre Debug et Release</span></li></ul><aside class="callout try"><h3><span lang="fr">À essayer sur class-demo</span></h3><p><span lang="fr" style="cursor: move;">Ajoutez les warnings aux <u><b>deux </b></u>targets et build de nouveau. Le compilateur doit maintenant se plaindre d’une variable jamais utilisée (exemple)</span></p><p class="note"><span lang="fr">Vous devriez voir :</span></p><figure class="file term"><pre style="cursor: move;"><code style=""><span class="ln out" style="cursor: move; color: rgb(185, 230, 165); background: rgba(0, 0, 0, 0); font-size: 16px; font-weight: 400; font-family: &quot;JetBrains Mono&quot;, ui-monospace, Consolas, &quot;Courier New&quot;, monospace; font-style: normal; text-decoration: none; text-align: start; line-height: 25.6px; letter-spacing: normal; border-radius: 0px; box-shadow: none; opacity: 1; padding: 0px 16px; margin: 0px; text-shadow: none;">  warning C4189: 'attempts'&nbsp;: variable locale initialisée 
+  mais non référencée</span></code></pre></figure><p class="note"><span lang="fr">Bloqué ? Regardez</span> <code>class-demo/_stages/CMakeLists.step5.txt</code></p></aside></section><section class="step" id="recap" data-part="class" data-num="✓"><header class="step-head"><span class="num">✓</span><h2><span lang="fr" style="cursor: move;">Résumé et bon courage</span></h2></header><div class="tablewrap"><table class="cheat"><tbody><tr><td><code>cmake_minimum_required(VERSION 3.20)</code></td><td><span lang="fr">Plus ancien CMake autorisé</span></td></tr><tr><td><code>project(ProjectName)</code></td><td><span lang="fr">Nommer le projet, activer le C++</span></td></tr><tr><td><code>add_executable(ExeName a.cpp b.cpp)</code></td><td><span lang="fr">Créer un executable</span></td></tr><tr><td><code>add_library(LibName a.cpp)</code></td><td><span lang="fr">Créer une library</span></td></tr><tr><td><code>target_include_directories(LibName PUBLIC path)</code></td><td><span lang="fr">Où sont les headers</span></td></tr><tr><td><code>target_link_libraries(ExeName PRIVATE LibName)</code></td><td><span lang="fr">L’executable utilise la library</span></td></tr><tr><td><code>cmake -S . -B build -G "Visual Studio 18 2026"</code></td><td><span lang="fr">Créer une solution Visual Studio (.slnx)</span></td></tr><tr><td><code>cmake --build build --config Debug</code></td><td><span lang="fr">Builder l’executable en ligne de commande (aussi avec une solution)</span></td></tr><tr><td><code>set(CMAKE_CXX_STANDARD 17)</code></td><td><span lang="fr">Version de C++</span></td></tr><tr><td><code>target_compile_options(TargetName PRIVATE ...)</code></td><td><span lang="fr">Options du compilateur, comme les warnings</span></td></tr></tbody></table></div><h3><span lang="fr">À vous : Lantern Quest</span></h3><figure class="file tree"><figcaption><span class="fname"><span lang="fr">Dossier</span></span></figcaption><pre><code><span class="ln">exercise/</span><span class="ln">├── CMakeLists.txt</span><span class="ln">├── include/</span><span class="ln">│   ├── Lantern.h</span><span class="ln">│   └── Map.h</span><span class="ln">├── src/</span><span class="ln">│   ├── Lantern.cpp</span><span class="ln">│   ├── Map.cpp</span><span class="ln">│   └── main.cpp</span><span class="ln">└── solution/</span><span class="ln">    └── CMakeLists.txt</span></code></pre></figure><ul class="todo"><li><label><input type="checkbox" id="todo0" data-todo="0"><span><span lang="fr">Étape 1 : <code>cmake_minimum_required</code> et <code>project</code></span></span></label></li><li><label><input type="checkbox" id="todo1" data-todo="1"><span><span lang="fr">Étape 2 : C++17</span></span></label></li><li><label><input type="checkbox" id="todo2" data-todo="2"><span><span lang="fr">Étape 3 : library <code>lantern-core</code> avec <code>Lantern.cpp</code> et <code>Map.cpp</code>, et <code>include/</code></span></span></label></li><li><label><input type="checkbox" id="todo3" data-todo="3"><span><span lang="fr">Étape 4 : executable <code>lantern</code> avec <code>main.cpp</code>, linké à <code>lantern-core</code></span></span></label></li><li><label><input type="checkbox" id="todo4" data-todo="4"><span><span lang="fr">Étape 5 : warnings sur les deux targets</span></span></label></li><li><label><input type="checkbox" id="todo5" data-todo="5"><span><span lang="fr">Bonus : définir <code>GAME_VERSION</code> à <code>"0.1"</code> (<code>target_compile_definitions</code>)</span></span></label></li></ul><figure class="file term" data-copy="cmake -S . -B build
+cmake --build build
+build/lantern"><figcaption><span class="fname"><span lang="fr">Terminal</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln cmd">cmake -S . -B build</span><span class="ln cmd">cmake --build build</span><span class="ln cmd">build/lantern</span><span class="ln out-sep"></span><span class="ln out">Entering Rainy Cave with 4 oil.</span><span class="ln out">The lantern burned out after 4 steps.</span><span class="ln out">Lantern Quest v0.1   (with the bonus)</span></code></pre></figure><p class="note"><span lang="fr">Mêmes sources dans le dépôt. Regardez <code>solution/</code> en dernier.</span></p></section>
+
+  <div class="part"><h2 style=""><span lang="fr" style="cursor: text;">Pour aller TROP loin</span></h2><p style="cursor: move; text-align: center;"><span lang="fr" style="cursor: move;">Force à vous, je reste dispo en cas de besoin <br>mais vous torturez pas sur tout ça&nbsp;</span></p></div><aside class="callout try" style=""><h3 style="cursor: move;"><span lang="fr" style="cursor: move;">Un exercice accompagne cette partie : sample-project</span></h3><p style="cursor: move;"><span lang="fr" style="cursor: move;">Il couvre les étapes <b style="cursor: move;">7, 8, 9, 10, 11 et 13</b>.</span></p><p class="note" style=""><span lang="fr" style="cursor: move;">Le <code>README.md</code> du projet détaille ce qu’il faut écrire et le résultat attendu.</span></p><div style="cursor: move;"><span lang="fr" style="cursor: move;">Les solutions sont fournies au cas où (ce n'est pas comme si je les avais faites pour vous faire plaisir si vous êtes bloqués)</span></div><p></p></aside>
+  <section class="step" id="s7" data-part="further" data-num="7"><header class="step-head" style=""><p style="text-align: center; font-size: 18px; cursor: move;"><span lang="fr" style="transform: translate(13px, 17px); text-align: center; font-size: 16px; cursor: move;">Attention, je vous invite à bien tout lire (toute cette deuxième section a été refaite de quasi 0), il peut manquer certaines explication lié aux cadres d'exemples, et c'est lourd en info. L'exercice joint n'était pas prévu mais au moins ça rendra la section moins confuse (je suppose)&nbsp;<br><br>Exemple au 8, les options s’utilisent avec -D[OptionName] en lançant le .exe (je le précise ici du coup)&nbsp;<br><br>Désolé<br></span></p></header><header class="step-head" style="cursor: move;"><span class="num">7</span><h2><span lang="fr" style="cursor: move; transform: translate(13px, 17px);">Variables, messages, conditions</span></h2></header><p class="say"><span lang="fr" style="cursor: move;">Affichez des valeurs pendant que CMake s’exécute. <br>Selon la plateforme.</span></p><figure class="file" data-mode="full" data-copy="set(GAME_NAME &quot;Demo&quot;)
+message(STATUS &quot;Building ${GAME_NAME}&quot;)
+
+if(WIN32)
+  message(STATUS &quot;Windows build&quot;)
+elseif(UNIX)
+  message(STATUS &quot;Linux or macOS build&quot;)
+endif()
+"><figcaption><span class="fname">CMakeLists.txt</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">set</i>(GAME_NAME <i class="s">"Demo"</i>)</span><span class="ln"><i class="f">message</i>(<i class="k">STATUS</i> <i class="s">"Building ${GAME_NAME}"</i>)</span><span class="ln">​</span><span class="ln"><i class="f">if</i>(WIN32)</span><span class="ln">  <i class="f">message</i>(<i class="k">STATUS</i> <i class="s">"Windows build"</i>)</span><span class="ln"><i class="f">elseif</i>(UNIX)</span><span class="ln">  <i class="f">message</i>(<i class="k">STATUS</i> <i class="s">"Linux or macOS build"</i>)</span><span class="ln"><i class="f">endif</i>()</span></code></pre></figure><ul class="terms"><li><code>${GAME_NAME}</code><span class="def"><span lang="fr">Lit la variable.</span></span></li><li><code>message(STATUS ...)</code><span class="def"><span lang="fr">Affiche pendant la configuration. Pratique pour déboguer un CMakeLists.</span></span></li></ul></section><section class="step" id="s8" data-part="further" data-num="8"><header class="step-head"><span class="num">8</span><h2><span lang="fr">Options et defines</span></h2></header><p class="say" style="cursor: move;"><span lang="fr" style="cursor: move;">Laissez celui qui compile activer ou couper une fonctionnalité.</span></p><figure class="file" data-mode="full" data-copy="option(ENABLE_CHEATS &quot;Compile the cheat codes&quot; OFF)
+
+if(ENABLE_CHEATS)
+  target_compile_definitions(app PRIVATE ENABLE_CHEATS)
+endif()
+"><figcaption><span class="fname">CMakeLists.txt</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">option</i>(ENABLE_CHEATS <i class="s" style="cursor: move;">"Compile the cheat codes"</i> <i class="k">OFF</i>)</span><span class="ln">​</span><span class="ln"><i class="f">if</i>(ENABLE_CHEATS)</span><span class="ln">  <i class="f">target_compile_definitions</i>(app <i class="k">PRIVATE</i> ENABLE_CHEATS)</span><span class="ln"><i class="f">endif</i>()</span></code></pre></figure><figure class="file" data-mode="full" data-copy="#ifdef ENABLE_CHEATS
+    std::cout &lt;&lt; &quot;Cheats are on\n&quot;;
+#endif
+"><figcaption><span class="fname">main.cpp</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">#ifdef</i> ENABLE_CHEATS</span><span class="ln">    std::cout &lt;&lt; "Cheats are on\n";</span><span class="ln"><i class="f">#endif</i></span></code></pre></figure><figure class="file term" data-copy="cmake -S . -B build -DENABLE_CHEATS=ON"><figcaption><span class="fname"><span lang="fr">Terminal</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln cmd">cmake -S . -B build -DENABLE_CHEATS=ON</span></code></pre></figure><p class="note"><span lang="fr" style="cursor: move;">Un define est un <code>#define</code> posé <u>depuis </u>le CMakeLists.</span></p></section><section class="step" id="s9" data-part="further" data-num="9"><header class="step-head"><span class="num">9</span><h2><span lang="fr">Copier les assets</span></h2></header><p class="say"><span lang="fr">Le jeu a besoin de ses images et sons à côté de l’executable.</span></p><figure class="file" data-mode="full" data-copy="add_custom_command(TARGET app POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+          ${CMAKE_SOURCE_DIR}/assets $&lt;TARGET_FILE_DIR:app&gt;/assets)
+"><figcaption><span class="fname">CMakeLists.txt</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">add_custom_command</i>(<i class="k">TARGET</i> app <i class="k">POST_BUILD</i></span><span class="ln">  <i class="k">COMMAND</i> <i class="v">${CMAKE_COMMAND}</i> -E copy_directory</span><span class="ln">          <i class="v">${CMAKE_SOURCE_DIR}</i>/assets <i class="v">$&lt;TARGET_FILE_DIR:app&gt;</i>/assets)</span></code></pre></figure><ul class="terms"><li><code>POST_BUILD</code><span class="def"><span lang="fr">S’exécute juste après le build de <code>app</code>.</span></span></li><li><code>$&lt;TARGET_FILE_DIR:app&gt;</code><span class="def"><span lang="fr">Le dossier où l’executable se retrouve. Il change selon le generator.</span></span></li><li><code>${CMAKE_SOURCE_DIR}</code><span class="def"><span lang="fr">Le dossier du <code>CMakeLists.txt</code> principal.</span></span></li></ul></section><section class="step" id="s10" data-part="further" data-num="10"><header class="step-head"><span class="num">10</span><h2><span lang="fr">Libraries externes</span></h2></header><p class="say"><span lang="fr">Téléchargez une library à la configuration avec FetchContent.</span></p><figure class="file" data-mode="full" data-copy="include(FetchContent)
+
+FetchContent_Declare(raylib
+  GIT_REPOSITORY https://github.com/raysan5/raylib.git
+  GIT_TAG 5.5
+  GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(raylib)
+
+add_executable(game src/main.cpp)
+target_link_libraries(game PRIVATE raylib)
+"><figcaption><span class="fname">CMakeLists.txt</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">include</i>(FetchContent)</span><span class="ln">​</span><span class="ln"><i class="f">FetchContent_Declare</i>(raylib</span><span class="ln">  <i class="k">GIT_REPOSITORY</i> https://github.com/raysan5/raylib.git</span><span class="ln">  <i class="k">GIT_TAG</i> 5.5</span><span class="ln">  <i class="k">GIT_SHALLOW</i> TRUE)</span><span class="ln"><i class="f">FetchContent_MakeAvailable</i>(raylib)</span><span class="ln">​</span><span class="ln"><i class="f">add_executable</i>(game src/main.cpp)</span><span class="ln"><i class="f">target_link_libraries</i>(game <i class="k">PRIVATE</i> raylib)</span></code></pre></figure><ul class="points"><li><span lang="fr">Demande internet la première fois, puis c’est gardé dans <code>build/</code>.</span></li><li><span lang="fr">Fixez toujours un <code>GIT_TAG</code> : tout le monde a la même version.</span></li><li><span lang="fr">Marche pour toute library dont le dépôt a un <code>CMakeLists.txt</code>.</span></li></ul></section><section class="step" id="s11" data-part="further" data-num="11"><header class="step-head"><span class="num">11</span><h2><span lang="fr">Sous-dossiers</span></h2></header><p class="say"><span lang="fr">Chaque dossier peut avoir son petit CMakeLists.</span></p><figure class="file tree"><figcaption><span class="fname"><span lang="fr">Dossier</span></span></figcaption><pre><code><span class="ln">project/</span><span class="ln">├── CMakeLists.txt</span><span class="ln">├── src/main.cpp</span><span class="ln">└── game/</span><span class="ln">    ├── CMakeLists.txt</span><span class="ln">    ├── include/Game.h</span><span class="ln">    └── src/Game.cpp</span></code></pre></figure><figure class="file" data-mode="full" data-copy="add_subdirectory(game)
+
+add_executable(app src/main.cpp)
+target_link_libraries(app PRIVATE game)
+"><figcaption><span class="fname">CMakeLists.txt (project/)</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">add_subdirectory</i>(game)</span><span class="ln">​</span><span class="ln"><i class="f">add_executable</i>(app src/main.cpp)</span><span class="ln"><i class="f">target_link_libraries</i>(app <i class="k">PRIVATE</i> game)</span></code></pre></figure><figure class="file" data-mode="full" data-copy="add_library(game src/Game.cpp)
+target_include_directories(game PUBLIC include)
+"><figcaption><span class="fname">CMakeLists.txt (game/)</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">add_library</i>(game src/Game.cpp)</span><span class="ln"><i class="f">target_include_directories</i>(game <i class="k">PUBLIC</i> include)</span></code></pre></figure><p class="note"><span lang="fr">Les chemins dans <code>game/CMakeLists.txt</code> sont relatifs à <code>game/</code>.</span></p></section><section class="step" id="s12" data-part="further" data-num="12"><header class="step-head"><span class="num">12</span><h2><span lang="fr">Votre propre moteur</span></h2></header><p class="say"><span lang="fr" style="cursor: text;">Un moteur est une library. Un autre projet la lie, comme à l’étape 5.</span></p><figure class="file tree"><figcaption><span class="fname"><span lang="fr">Dossier</span></span></figcaption><pre><code><span class="ln">Projects/</span><span class="ln">├── Engine/</span><span class="ln">│   ├── CMakeLists.txt</span><span class="ln">│   ├── include/Engine/Engine.h</span><span class="ln">│   └── src/Engine.cpp</span><span class="ln">└── Game/</span><span class="ln">    ├── CMakeLists.txt</span><span class="ln">    └── src/main.cpp</span></code></pre></figure><figure class="file" data-mode="full" data-copy="cmake_minimum_required(VERSION 3.20)
+project(Engine)
+
+add_library(Engine STATIC src/Engine.cpp include/Engine/Engine.h)
+target_include_directories(Engine PUBLIC include)
+"><figcaption><span class="fname">Engine/CMakeLists.txt</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">cmake_minimum_required</i>(VERSION 3.20)</span><span class="ln"><i class="f">project</i>(Engine)</span><span class="ln">​</span><span class="ln"><i class="f">add_library</i>(Engine STATIC src/Engine.cpp include/Engine/Engine.h)</span><span class="ln"><i class="f">target_include_directories</i>(Engine <i class="k">PUBLIC</i> include)</span></code></pre></figure><p class="note"><span lang="fr">Rien de spécial : le moteur se build seul, et <code>PUBLIC include</code> donne ses headers à tout projet qui le lie.</span></p><h3><span lang="fr">Méthode 1 : le dossier du moteur est à côté du jeu</span></h3><figure class="file" data-mode="full" data-copy="cmake_minimum_required(VERSION 3.20)
+project(Game)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_subdirectory(../Engine Engine)
+
+add_executable(Game src/main.cpp)
+target_link_libraries(Game PRIVATE Engine)
+"><figcaption><span class="fname">Game/CMakeLists.txt</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">cmake_minimum_required</i>(VERSION 3.20)</span><span class="ln"><i class="f">project</i>(Game)</span><span class="ln">​</span><span class="ln"><i class="f">set</i>(CMAKE_CXX_STANDARD 17)</span><span class="ln"><i class="f">set</i>(CMAKE_CXX_STANDARD_REQUIRED <i class="k">ON</i>)</span><span class="ln">​</span><span class="ln"><i class="f">add_subdirectory</i>(../Engine Engine)</span><span class="ln">​</span><span class="ln"><i class="f">add_executable</i>(Game src/main.cpp)</span><span class="ln"><i class="f">target_link_libraries</i>(Game <i class="k">PRIVATE</i> Engine)</span></code></pre></figure><ul class="terms"><li><code>add_subdirectory(../Engine Engine)</code><span class="def"><span lang="fr">Intègre le <code>CMakeLists.txt</code> du moteur à ce build. Un dossier hors du projet demande un second nom : où mettre ses fichiers de build.</span></span></li><li><code>target_link_libraries(Game PRIVATE Engine)</code><span class="def"><span lang="fr">La même ligne que pour toute library.</span></span></li></ul><ul class="points"><li><span lang="fr">Dans le dossier du jeu (un sous-module git, par exemple) : <code>add_subdirectory(external/Engine)</code>, un seul nom suffit.</span></li><li><span lang="fr">Avec le generator Visual Studio, le moteur et le jeu sont dans la même solution. Vous modifiez le moteur, vous buildez le jeu, les deux sont recompilés.</span></li></ul><h3><span lang="fr" style="cursor: move;">Méthode 2 : le moteur est dans son repo git</span></h3><figure class="file" data-mode="full" data-copy="include(FetchContent)
+
+FetchContent_Declare(Engine
+  GIT_REPOSITORY https://github.com/you/Engine.git
+  GIT_TAG v0.1.0)
+FetchContent_MakeAvailable(Engine)
+
+add_executable(Game src/main.cpp)
+target_link_libraries(Game PRIVATE Engine)
+"><figcaption><span class="fname">Game/CMakeLists.txt</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">include</i>(FetchContent)</span><span class="ln">​</span><span class="ln"><i class="f">FetchContent_Declare</i>(Engine</span><span class="ln">  <i class="k">GIT_REPOSITORY</i> https://github.com/you/Engine.git</span><span class="ln">  <i class="k">GIT_TAG</i> v0.1.0)</span><span class="ln"><i class="f">FetchContent_MakeAvailable</i>(Engine)</span><span class="ln">​</span><span class="ln"><i class="f">add_executable</i>(Game src/main.cpp)</span><span class="ln"><i class="f">target_link_libraries</i>(Game <i class="k">PRIVATE</i> Engine)</span></code></pre></figure><ul class="points"><li><span lang="fr">Même principe qu’à l’étape 10. Fixez un tag : le jeu utilise une version connue du moteur.</span></li><li><span lang="fr">Le code reçu est une copie dans <code>build/</code>. Modifiez le moteur dans son propre dossier, puis changez le tag.</span></li></ul><h3><span lang="fr">Si le moteur utilise une autre library</span></h3><figure class="file" data-mode="full" data-copy="target_link_libraries(Engine PUBLIC raylib)
+"><figcaption><span class="fname">Engine/CMakeLists.txt</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">target_link_libraries</i>(Engine <i class="k">PUBLIC</i> raylib)</span></code></pre></figure><p class="note"><span lang="fr"><code>PUBLIC</code> : le jeu reçoit aussi <code>raylib</code>, headers compris. <code>PRIVATE</code> le cacherait, et le jeu ne pourrait pas l’<code>#include</code>.</span></p><p class="note"><span lang="fr">Gardez le moteur en <code>STATIC</code> au début : aucune <code>.dll</code> à copier à côté du jeu.</span></p></section><section class="step" id="s13" data-part="further" data-num="13"><header class="step-head"><span class="num">13</span><h2><span lang="fr">Fichiers trouvés automatiquement</span></h2></header><p class="say"><span lang="fr" style="cursor: move;">Laissez CMake collecter les fichiers. Pratique, mais-</span></p><figure class="file" data-mode="full" data-copy="file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
+file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS include/*.h)
+
+add_executable(ExeName ${SOURCES} ${HEADERS})
+"><figcaption><span class="fname">CMakeLists.txt</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln"><i class="f">file</i>(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)</span><span class="ln"><i class="f">file</i>(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS include/*.h)</span><span class="ln">​</span><span class="ln"><i class="f">add_executable</i>(<i class="ph">ExeName</i> <i class="v">${SOURCES}</i> <i class="v">${HEADERS}</i>)</span></code></pre></figure><ul class="terms"><li><code>GLOB_RECURSE</code><span class="def"><span lang="fr">Collecte tous les fichiers correspondants, sous-dossiers compris, dans une variable.</span></span></li><li><code>CONFIGURE_DEPENDS</code><span class="def" style="cursor: move;"><span lang="fr" style="cursor: move;">Chaque build revérifie la liste et reconfigure si des fichiers ont été ajoutés ou supprimés. CMake 3.12+</span></span></li><li><code>${SOURCES} ${HEADERS}</code><span class="def"><span lang="fr">Les deux listes, insérées ici.</span></span></li></ul><aside class="callout warn"><h3><span lang="fr">Attention : la liste est faite à la configuration</span></h3><ul class="points"><li style=""><span lang="fr" style="transform: translate(10px, 0px); cursor: move;">Sans <code>CONFIGURE_DEPENDS</code>, un nouveau fichier est ignoré.</span></li><li style=""><span lang="fr" style="cursor: move;"><u><b>Sans </b></u>lui, un fichier supprimé reste dans les fichiers de build : le compilateur échoue car un fichier a disparu.</span></li><li style="cursor: move;"><span lang="fr" style="cursor: move;"><b><u style="cursor: text;">Avec </u></b>lui, un fichier supprimé quitte la liste. Si un autre code appelle ses fonctions, vous obtenez une erreur de LINK (<code style="cursor: text;">undefined reference</code>, <code style="cursor: text;">unresolved external</code>). <i style="cursor: move;">Rien n’indique qu’un fichier manque <u style="cursor: move;">DIRECTEMENT</u> mais vous avez des erreurs</i>.</span></li><li><span lang="fr" style="cursor: move;">Après un ajout ou une suppression de fichier, relancez la configuration. En cas de problèmes, supprimez <code>build/</code>.</span></li><li><span lang="fr" style="cursor: move;">La documentation de CMake conseille de lister les fichiers à la main : <code style="cursor: text;">CONFIGURE_DEPENDS</code> peut ne pas marcher avec tous les generators. Reste correct pour un petit projet.</span></li></ul></aside><p class="note"><span lang="fr">Facultatif : <code>source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SOURCES} ${HEADERS})</code> affiche les fichiers en dossiers dans Visual Studio.</span></p></section><section class="step" id="s14" data-part="further" data-num="14"><header class="step-head"><span class="num">14</span><h2><span lang="fr">Presets et IDE</span></h2></header><p class="say" style="cursor: move;"><span lang="fr" style="cursor: move;">Gardez vos réglages favoris dans un fichier.&nbsp;</span></p><figure class="file" data-mode="full" data-copy="{
+  &quot;version&quot;: 3,
+  &quot;configurePresets&quot;: [
+    { &quot;name&quot;: &quot;debug&quot;,   &quot;binaryDir&quot;: &quot;${sourceDir}/build/debug&quot;,
+      &quot;cacheVariables&quot;: { &quot;CMAKE_BUILD_TYPE&quot;: &quot;Debug&quot; } },
+    { &quot;name&quot;: &quot;release&quot;, &quot;binaryDir&quot;: &quot;${sourceDir}/build/release&quot;,
+      &quot;cacheVariables&quot;: { &quot;CMAKE_BUILD_TYPE&quot;: &quot;Release&quot; } }
+  ],
+  &quot;buildPresets&quot;: [
+    { &quot;name&quot;: &quot;debug&quot;,   &quot;configurePreset&quot;: &quot;debug&quot; },
+    { &quot;name&quot;: &quot;release&quot;, &quot;configurePreset&quot;: &quot;release&quot; }
+  ]
+}
+"><figcaption><span class="fname">CMakePresets.json</span><span class="role example"><span lang="fr">Exemple</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln">{</span><span class="ln">  "version": 3,</span><span class="ln">  "configurePresets": [</span><span class="ln">    { "name": "debug",   "binaryDir": "${sourceDir}/build/debug",</span><span class="ln">      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" } },</span><span class="ln">    { "name": "release", "binaryDir": "${sourceDir}/build/release",</span><span class="ln">      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } }</span><span class="ln">  ],</span><span class="ln">  "buildPresets": [</span><span class="ln">    { "name": "debug",   "configurePreset": "debug" },</span><span class="ln">    { "name": "release", "configurePreset": "release" }</span><span class="ln">  ]</span><span class="ln">}</span></code></pre></figure><figure class="file term" data-copy="cmake --preset release
+cmake --build --preset release"><figcaption><span class="fname"><span lang="fr">Terminal</span></span><button type="button" class="copy"><span lang="fr">Copier</span></button></figcaption><pre><code><span class="ln cmd">cmake --preset release</span><span class="ln cmd">cmake --build --preset release</span></code></pre></figure><ul class="points"><li><span lang="fr">Visual Studio : Fichier, Ouvrir, Dossier.</span></li><li><span lang="fr">VS Code : l’extension « CMake Tools ».</span></li><li><span lang="fr">CLion : ouvrez le dossier, il trouve le <code>CMakeLists.txt</code>.</span></li></ul></section><section class="step" id="s15" data-part="further" data-num="15"><header class="step-head"><span class="num">15</span><h2><span lang="fr">Quand ça casse</span></h2></header><p class="say"><span lang="fr" style="cursor: move;">Lisez la <u style="cursor: text;">première</u><span style="cursor: text;">&nbsp;</span>erreur, pas la dernière.</span></p><div class="tablewrap"><table class="cheat"><thead><tr><th><span lang="fr">Vous voyez</span></th><th><span lang="fr">Essayez</span></th></tr></thead><tbody><tr><td style="cursor: move;"><code style="cursor: text;">No such file or directory / undefined reference</code></td><td style="cursor: move;"><span lang="fr" style="cursor: move;">La liste de fichiers est périmée. Vérifier CMakeLists / Relancez la configuration / supprimez <code>build/</code>.</span></td></tr><tr><td style="cursor: move;"><code style="cursor: move;">I got no .sln / .slnx, only a program</code></td><td><span lang="fr">Le generator n’était pas Visual Studio. Supprimez <code>build/</code> et configurez avec <code>-G "Visual Studio 18 2026"</code>.</span></td></tr><tr><td><code>Could not create named generator Visual Studio 18 2026</code></td><td><span lang="fr">CMake est plus ancien que 4.2, ou Visual Studio 2026 n’est pas installé. Mettez CMake à jour, ou utilisez le generator 2022.</span></td></tr><tr><td><code>Does not match the generator used previously</code></td><td><span lang="fr">Le dossier <code>build/</code> a été fait avec un autre generator. Supprimez-le.</span></td></tr><tr><td style="cursor: move;"><code style="cursor: move;">does not appear to contain CMakeLists.txt</code></td><td style="cursor: move;"><span lang="fr" style="caret-color: rgb(204, 120, 92); min-width: auto; min-height: auto; cursor: move;">Mauvais dossier, ou mauvais chemin <code style="cursor: move;">-S</code>.</span></td></tr><tr><td style="cursor: move;"><code style="cursor: move;">No CMAKE_CXX_COMPILER could be found</code></td><td style="cursor: move;"><span lang="fr" style="cursor: move;">Aucun compilateur installé. Sous Windows, installez les outils C++ de Visual Studio.</span></td></tr><tr><td style="cursor: move;"><code style="cursor: move;">Cannot find source file: src/Foo.cpp</code></td><td style="cursor: move;"><span lang="fr" style="cursor: move;">Faute de frappe, ou chemin non relatif au <code>CMakeLists.txt</code>.</span></td></tr><tr><td style="cursor: move;"><code style="cursor: move;">fatal error: Foo.h: No such file</code></td><td style="cursor: move;"><span lang="fr" style="cursor: move;"><code style="cursor: move;">target_include_directories</code> manquant, ou pas <code style="cursor: move;">PUBLIC</code> sur une library.</span></td></tr><tr><td><code>undefined reference / unresolved external</code></td><td><span lang="fr">Un <code>.cpp</code> n’est pas listé, ou <code>target_link_libraries</code> manque.</span></td></tr><tr><td><code>Behaves strangely, nothing makes sense</code></td><td><span lang="fr">Supprimez <code>build/</code> et configurez de nouveau.</span></td></tr></tbody></table></div></section>
+</main>
+
+<footer class="wrap">© 2026 3Mcrystal. <span lang="fr">Tous droits réservés.</span></footer>
+<script>
+(function(){
+  var root=document.documentElement;
+  function safe(fn){try{return fn()}catch(e){return null}}
+
+  /* copy buttons */
+  document.querySelectorAll(".file .copy").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var fig=btn.closest(".file"),text=fig.dataset.copy||"";
+      function done(){btn.classList.add("done");setTimeout(function(){btn.classList.remove("done")},1200)}
+      function fallback(){var r=document.createRange();r.selectNodeContents(fig.querySelector("pre"));var s=getSelection();s.removeAllRanges();s.addRange(r)}
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fallback)}else{fallback()}
+    });
+  });
+
+  /* full file / new lines only */
+  document.querySelectorAll(".file .segbtn").forEach(function(b){
+    b.addEventListener("click",function(){
+      var fig=b.closest(".file");fig.dataset.mode=b.dataset.mode;
+      fig.querySelectorAll(".segbtn").forEach(function(x){x.classList.toggle("on",x===b)});
+    });
+  });
+
+  /* exercise checklist, remembered in this browser */
+  var KEY="cmake-todo";
+  var saved=safe(function(){return JSON.parse(localStorage.getItem(KEY)||"{}")})||{};
+  document.querySelectorAll("[data-todo]").forEach(function(box){
+    box.checked=!!saved[box.dataset.todo];
+    box.addEventListener("change",function(){
+      saved[box.dataset.todo]=box.checked;
+      safe(function(){localStorage.setItem(KEY,JSON.stringify(saved))});
+    });
+  });
+
+  /* step chips: jump and follow the scroll */
+  var chips={};
+  document.querySelectorAll(".chip").forEach(function(ch){
+    chips[ch.dataset.target]=ch;
+    ch.addEventListener("click",function(){document.getElementById(ch.dataset.target).scrollIntoView()});
+  });
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(chips).forEach(function(k){chips[k].removeAttribute("aria-current")});
+          var c=chips[e.target.id];c.setAttribute("aria-current","true");
+          var bar=c.parentNode;bar.scrollLeft=c.offsetLeft-bar.clientWidth/2;
+        }
+      });
+    },{rootMargin:"-30% 0px -60% 0px"});
+    document.querySelectorAll(".step").forEach(function(s){io.observe(s)});
+  }
+})();
+</script>
+
+
+
+</body></html>

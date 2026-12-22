@@ -1,0 +1,2 @@
+add_library(greeter src/Greeter.cpp include/Greeter.h)
+target_include_directories(greeter PUBLIC include)
