@@ -27,14 +27,8 @@ jobs:
       - name: Build the site
         run: |
           mkdir _site
+          cp --parents */*.html _site/
           cp index.html _site/
-          for dir in */; do
-            name="${dir%/}"
-            if [ -f "$name/$name.html" ]; then
-              mkdir -p "_site/$name"
-              cp "$name/$name.html" "_site/$name/"
-            fi
-          done
           find _site -type f
 
       - name: Configure Pages
